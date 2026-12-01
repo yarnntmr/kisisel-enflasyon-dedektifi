@@ -8,7 +8,7 @@ function HarcamaListesi({ harcamalar }) {
   return (
     <ul className="liste">
       {harcamalar.map((h, i) => (
-        <li key={i}>
+          <li key={h.id}>
           <div>
             <span className="etiket">{kategoriAdi(h.kategori)}</span>
             <span className="tarih">{h.tarih}</span>

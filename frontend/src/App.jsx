@@ -3,17 +3,44 @@ import HarcamaFormu from "./components/HarcamaFormu";
 import OzetKartlari from "./components/OzetKartlari";
 import HarcamaListesi from "./components/HarcamaListesi";
 
+const API_ADRESI = "http://localhost:3001/api";
+
 function App() {
-  const [harcamalar, setHarcamalar] = useState(
-    () => JSON.parse(localStorage.getItem("harcamalar")) || []
-  );
+  const [harcamalar, setHarcamalar] = useState([]);
+  const [hata, setHata] = useState("");
 
   useEffect(() => {
-    localStorage.setItem("harcamalar", JSON.stringify(harcamalar));
-  }, [harcamalar]);
+    async function yukle() {
+      try {
+        const cevap = await fetch(`${API_ADRESI}/expenses`);
+        const veri = await cevap.json();
+        setHarcamalar(veri);
+      } catch {
+        setHata("Sunucuya ulaşılamadı. Backend çalışıyor mu?");
+      }
+    }
+    yukle();
+  }, []);
 
-  function harcamaEkle(yeni) {
-    setHarcamalar([...harcamalar, yeni]);
+  async function harcamaEkle(yeni) {
+    setHata("");
+    try {
+      const cevap = await fetch(`${API_ADRESI}/expenses`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(yeni),
+      });
+
+      if (!cevap.ok) {
+        setHata("Harcama kaydedilemedi.");
+        return;
+      }
+
+      const kayit = await cevap.json();
+      setHarcamalar([kayit, ...harcamalar]);
+    } catch {
+      setHata("Sunucuya ulaşılamadı. Backend çalışıyor mu?");
+    }
   }
 
   return (
@@ -22,6 +49,8 @@ function App() {
       <p className="alt-baslik">Harcamalarına göre senin gerçek enflasyonun.</p>
 
       <HarcamaFormu onEkle={harcamaEkle} />
+
+      {hata && <p className="bos">{hata}</p>}
 
       <h2>Harcamalarım</h2>
       <OzetKartlari harcamalar={harcamalar} />
