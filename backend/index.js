@@ -3,6 +3,7 @@ import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { pool } from "./db.js";
+import { gizliKuculmeAnalizi } from "./analiz.js";
 
 const app = express();
 app.use(cors());
@@ -116,6 +117,80 @@ app.post("/api/expenses", girisGerekli, async (req, res) => {
     res.status(201).json({ id: sonuc.rows[0].id, tarih, kategori, tutar: Number(tutar) });
   } catch (hata) {
     res.status(400).json({ hata: "Harcama kaydedilemedi" });
+  }
+});
+// ---------- Ürün fiyat kayıtları (giriş gerekli) ----------
+
+app.get("/api/price-records", girisGerekli, async (req, res) => {
+  const sonuc = await pool.query(
+    `SELECT
+       r.id,
+       TO_CHAR(r.record_date, 'YYYY-MM-DD') AS tarih,
+       p.brand AS marka,
+       p.name AS "urunAdi",
+       p.variant AS cesit,
+       p.unit_type AS birim,
+       r.quantity::float AS miktar,
+       r.price::float AS fiyat
+     FROM price_records r
+     JOIN products p ON r.product_id = p.id
+     WHERE p.user_id = $1
+     ORDER BY r.record_date DESC, r.id DESC`,
+    [req.kullaniciId]
+  );
+  res.json(sonuc.rows);
+});
+
+app.post("/api/price-records", girisGerekli, async (req, res) => {
+  const { marka, urunAdi, cesit, birim, kategori, miktar, fiyat, tarih, magaza } = req.body;
+
+  if (!marka || !urunAdi || !cesit) {
+    return res.status(400).json({ hata: "Marka, ürün adı ve çeşit gerekli" });
+  }
+
+  const temizle = (yazi) => String(yazi).trim().toLocaleLowerCase("tr-TR");
+
+  try {
+    // 1. Ürünü bul ya da oluştur
+    const urun = await pool.query(
+      `INSERT INTO products (user_id, category_id, brand, name, variant, unit_type)
+       VALUES ($1, (SELECT id FROM categories WHERE slug = $2), $3, $4, $5, $6)
+       ON CONFLICT (user_id, brand, name, variant, unit_type)
+       DO UPDATE SET brand = EXCLUDED.brand
+       RETURNING id`,
+      [req.kullaniciId, kategori, temizle(marka), temizle(urunAdi), temizle(cesit), birim]
+    );
+    const urunId = urun.rows[0].id;
+
+    // 2. Bir önceki fiyat kaydını bul
+    const onceki = await pool.query(
+      `SELECT price::float AS fiyat, quantity::float AS miktar
+       FROM price_records
+       WHERE product_id = $1 AND record_date <= $2
+       ORDER BY record_date DESC, id DESC
+       LIMIT 1`,
+      [urunId, tarih]
+    );
+
+    // 3. Yeni fiyat kaydını kaydet
+    await pool.query(
+      `INSERT INTO price_records (product_id, record_date, store, price, quantity)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [urunId, tarih, magaza || null, fiyat, miktar]
+    );
+
+    // 4. Önceki kayıt varsa analiz et
+    let analiz = null;
+    if (onceki.rows.length > 0) {
+      const eski = onceki.rows[0];
+      analiz = gizliKuculmeAnalizi(eski, { fiyat: Number(fiyat), miktar: Number(miktar) });
+      analiz.oncekiMiktar = eski.miktar;
+    }
+
+    // 5. Sonucu gönder
+    res.status(201).json({ analiz: analiz });
+  } catch (hata) {
+    res.status(400).json({ hata: "Fiyat kaydı eklenemedi" });
   }
 });
 
