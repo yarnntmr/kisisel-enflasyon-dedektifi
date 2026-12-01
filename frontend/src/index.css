@@ -172,3 +172,49 @@ button:active {
   font-size: 13px;
   color: var(--soluk);
 }
+.ust-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.cikis {
+  width: auto;
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 14px;
+  background: transparent;
+  color: var(--ana);
+  border: 1px solid var(--cizgi);
+}
+
+.cikis:hover {
+  background: var(--ana-acik);
+}
+
+.hata {
+  margin: 0 0 12px;
+  color: #b23b3b;
+  font-size: 14px;
+}
+
+.gecis {
+  margin-top: 16px;
+  text-align: center;
+  color: var(--soluk);
+}
+
+.link-buton {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--ana);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.link-buton:hover {
+  background: none;
+}
