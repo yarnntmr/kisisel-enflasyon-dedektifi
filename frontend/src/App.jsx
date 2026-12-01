@@ -30,6 +30,10 @@ function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(yeni),
       });
+          if (!cevap.ok) {
+          setHata("Harcamaları görmek için giriş yapmalısın.");
+          return;
+        }
 
       if (!cevap.ok) {
         setHata("Harcama kaydedilemedi.");

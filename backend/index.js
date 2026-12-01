@@ -1,14 +1,80 @@
 import express from "express";
 import cors from "cors";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 import { pool } from "./db.js";
 
 const app = express();
 app.use(cors());
 app.use(express.json());
 
+// ---------- Yardımcı fonksiyon ----------
+
+function tokenUret(kullaniciId) {
+  return jwt.sign({ id: kullaniciId }, process.env.JWT_SECRET, { expiresIn: "7d" });
+}
+function girisGerekli(req, res, next) {
+  const baslik = req.headers.authorization || "";
+  const token = baslik.replace("Bearer ", "");
+
+  try {
+    const veri = jwt.verify(token, process.env.JWT_SECRET);
+    req.kullaniciId = veri.id;
+    next();
+  } catch {
+    res.status(401).json({ hata: "Giriş yapmanız gerekiyor" });
+  }
+}
+
+// ---------- Kontrol ----------
+
 app.get("/api/health", (req, res) => {
   res.json({ durum: "Mutfak çalışıyor" });
 });
+
+// ---------- Kayıt ve giriş ----------
+
+app.post("/api/auth/register", async (req, res) => {
+  const { email, password, city } = req.body;
+
+  if (!email || !password || password.length < 8) {
+    return res.status(400).json({ hata: "E-posta ve en az 8 karakterlik bir şifre gerekli" });
+  }
+
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    const sonuc = await pool.query(
+      "INSERT INTO users (email, password_hash, city) VALUES ($1, $2, $3) RETURNING id",
+      [email.toLowerCase().trim(), hash, city || null]
+    );
+    res.status(201).json({ token: tokenUret(sonuc.rows[0].id) });
+  } catch (hata) {
+    res.status(409).json({ hata: "Bu e-posta adresi zaten kayıtlı" });
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ hata: "E-posta ve şifre gerekli" });
+  }
+
+  const sonuc = await pool.query(
+    "SELECT id, password_hash FROM users WHERE email = $1",
+    [email.toLowerCase().trim()]
+  );
+  const kullanici = sonuc.rows[0];
+  const dogruMu = kullanici && (await bcrypt.compare(password, kullanici.password_hash));
+
+  if (!dogruMu) {
+    return res.status(401).json({ hata: "E-posta veya şifre hatalı" });
+  }
+
+  res.json({ token: tokenUret(kullanici.id) });
+});
+
+// ---------- Kategoriler ----------
 
 app.get("/api/categories", async (req, res) => {
   const sonuc = await pool.query(
@@ -16,7 +82,12 @@ app.get("/api/categories", async (req, res) => {
   );
   res.json(sonuc.rows);
 });
-app.get("/api/expenses", async (req, res) => {
+
+// ---------- Harcamalar ----------
+
+// ---------- Harcamalar (giriş gerekli) ----------
+
+app.get("/api/expenses", girisGerekli, async (req, res) => {
   const sonuc = await pool.query(
     `SELECT
        e.id,
@@ -27,12 +98,12 @@ app.get("/api/expenses", async (req, res) => {
      JOIN categories c ON e.category_id = c.id
      WHERE e.user_id = $1
      ORDER BY e.expense_date DESC, e.id DESC`,
-    [1]
+    [req.kullaniciId]
   );
   res.json(sonuc.rows);
 });
 
-app.post("/api/expenses", async (req, res) => {
+app.post("/api/expenses", girisGerekli, async (req, res) => {
   const { tarih, kategori, tutar } = req.body;
 
   try {
@@ -40,13 +111,15 @@ app.post("/api/expenses", async (req, res) => {
       `INSERT INTO expenses (user_id, category_id, amount, expense_date)
        VALUES ($1, (SELECT id FROM categories WHERE slug = $2), $3, $4)
        RETURNING id`,
-      [1, kategori, tutar, tarih]
+      [req.kullaniciId, kategori, tutar, tarih]
     );
     res.status(201).json({ id: sonuc.rows[0].id, tarih, kategori, tutar: Number(tutar) });
   } catch (hata) {
     res.status(400).json({ hata: "Harcama kaydedilemedi" });
   }
 });
+
+// ---------- Sunucuyu başlat ----------
 
 const port = process.env.PORT || 3001;
 app.listen(port, () => {
