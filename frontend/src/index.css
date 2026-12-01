@@ -218,3 +218,47 @@ button:active {
 .link-buton:hover {
   background: none;
 }
+.sekmeler {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 4px;
+  background: var(--kart);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(31, 36, 51, 0.04);
+}
+
+.sekme {
+  flex: 1;
+  margin: 0;
+  padding: 10px;
+  background: transparent;
+  color: var(--soluk);
+  font-size: 15px;
+}
+
+.sekme:hover {
+  background: var(--ana-acik);
+}
+
+.sekme.aktif {
+  background: var(--ana);
+  color: white;
+}
+
+.mesaj {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.mesaj-uyari { background: #fff4e5; color: #8a4b00; border-left: 4px solid #f08c00; }
+.mesaj-tamam { background: #eef7f2; color: #1f5c41; border-left: 4px solid #2e7d5b; }
+.mesaj-bilgi { background: var(--ana-acik); color: var(--ana-koyu); border-left: 4px solid var(--ana); }
+.mesaj-hata  { background: #fbefef; color: #8a2c2c; border-left: 4px solid #b23b3b; }
+
+.buyuk-harf {
+  text-transform: capitalize;
+}

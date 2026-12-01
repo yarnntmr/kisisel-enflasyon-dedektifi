@@ -3,6 +3,7 @@ import GirisEkrani from "./components/GirisEkrani";
 import HarcamaFormu from "./components/HarcamaFormu";
 import OzetKartlari from "./components/OzetKartlari";
 import HarcamaListesi from "./components/HarcamaListesi";
+import UrunlerSayfasi from "./components/UrunlerSayfasi";
 
 const API_ADRESI = "http://localhost:3001/api";
 
@@ -10,6 +11,7 @@ function App() {
   const [token, setToken] = useState(() => localStorage.getItem("token"));
   const [harcamalar, setHarcamalar] = useState([]);
   const [hata, setHata] = useState("");
+  const [sekme, setSekme] = useState("harcamalar");
 
   function girisYap(yeniToken) {
     localStorage.setItem("token", yeniToken);
@@ -30,15 +32,12 @@ function App() {
         const cevap = await fetch(`${API_ADRESI}/expenses`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-
         if (cevap.status === 401) {
           localStorage.removeItem("token");
           setToken(null);
           return;
         }
-
-        const veri = await cevap.json();
-        setHarcamalar(veri);
+        setHarcamalar(await cevap.json());
       } catch {
         setHata("Sunucuya ulaşılamadı. Backend çalışıyor mu?");
       }
@@ -57,7 +56,6 @@ function App() {
         },
         body: JSON.stringify(yeni),
       });
-
       if (cevap.status === 401) {
         cikisYap();
         return;
@@ -66,7 +64,6 @@ function App() {
         setHata("Harcama kaydedilemedi.");
         return;
       }
-
       const kayit = await cevap.json();
       setHarcamalar([kayit, ...harcamalar]);
     } catch {
@@ -86,13 +83,32 @@ function App() {
       </div>
       <p className="alt-baslik">Harcamalarına göre senin gerçek enflasyonun.</p>
 
-      <HarcamaFormu onEkle={harcamaEkle} />
+      <div className="sekmeler">
+        <button
+          className={sekme === "harcamalar" ? "sekme aktif" : "sekme"}
+          onClick={() => setSekme("harcamalar")}
+        >
+          Harcamalarım
+        </button>
+        <button
+          className={sekme === "urunler" ? "sekme aktif" : "sekme"}
+          onClick={() => setSekme("urunler")}
+        >
+          Ürünlerim
+        </button>
+      </div>
 
-      {hata && <p className="bos">{hata}</p>}
-
-      <h2>Harcamalarım</h2>
-      <OzetKartlari harcamalar={harcamalar} />
-      <HarcamaListesi harcamalar={harcamalar} />
+      {sekme === "harcamalar" ? (
+        <>
+          <HarcamaFormu onEkle={harcamaEkle} />
+          {hata && <p className="bos">{hata}</p>}
+          <h2>Harcamalarım</h2>
+          <OzetKartlari harcamalar={harcamalar} />
+          <HarcamaListesi harcamalar={harcamalar} />
+        </>
+      ) : (
+        <UrunlerSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />
+      )}
     </main>
   );
 }
