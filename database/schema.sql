@@ -41,3 +41,13 @@ CREATE TABLE price_records (
   price NUMERIC(12, 2) NOT NULL CHECK (price > 0),
   quantity NUMERIC(12, 2) NOT NULL CHECK (quantity > 0)
 );
+CREATE TABLE official_cpi (
+  id SERIAL PRIMARY KEY,
+  group_code TEXT NOT NULL,
+  period DATE NOT NULL,
+  weight NUMERIC(7, 4),
+  monthly_change NUMERIC(6, 2) NOT NULL,
+  annual_change NUMERIC(6, 2) NOT NULL,
+  index_value NUMERIC(8, 2),
+  UNIQUE (group_code, period)
+);
