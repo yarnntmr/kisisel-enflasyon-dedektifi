@@ -4,6 +4,7 @@ import HarcamaFormu from "./components/HarcamaFormu";
 import OzetKartlari from "./components/OzetKartlari";
 import HarcamaListesi from "./components/HarcamaListesi";
 import UrunlerSayfasi from "./components/UrunlerSayfasi";
+import EnflasyonSayfasi from "./components/EnflasyonSayfasi";
 
 const API_ADRESI = "http://localhost:3001/api";
 
@@ -75,6 +76,10 @@ function App() {
     return <GirisEkrani apiAdresi={API_ADRESI} onGiris={girisYap} />;
   }
 
+  function sekmeSinifi(ad) {
+    return sekme === ad ? "sekme aktif" : "sekme";
+  }
+
   return (
     <main className="kapsayici">
       <div className="ust-bar">
@@ -84,21 +89,18 @@ function App() {
       <p className="alt-baslik">Harcamalarına göre senin gerçek enflasyonun.</p>
 
       <div className="sekmeler">
-        <button
-          className={sekme === "harcamalar" ? "sekme aktif" : "sekme"}
-          onClick={() => setSekme("harcamalar")}
-        >
+        <button className={sekmeSinifi("harcamalar")} onClick={() => setSekme("harcamalar")}>
           Harcamalarım
         </button>
-        <button
-          className={sekme === "urunler" ? "sekme aktif" : "sekme"}
-          onClick={() => setSekme("urunler")}
-        >
+        <button className={sekmeSinifi("urunler")} onClick={() => setSekme("urunler")}>
           Ürünlerim
+        </button>
+        <button className={sekmeSinifi("enflasyon")} onClick={() => setSekme("enflasyon")}>
+          Enflasyonum
         </button>
       </div>
 
-      {sekme === "harcamalar" ? (
+      {sekme === "harcamalar" && (
         <>
           <HarcamaFormu onEkle={harcamaEkle} />
           {hata && <p className="bos">{hata}</p>}
@@ -106,8 +108,14 @@ function App() {
           <OzetKartlari harcamalar={harcamalar} />
           <HarcamaListesi harcamalar={harcamalar} />
         </>
-      ) : (
+      )}
+
+      {sekme === "urunler" && (
         <UrunlerSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />
+      )}
+
+      {sekme === "enflasyon" && (
+        <EnflasyonSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />
       )}
     </main>
   );

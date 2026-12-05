@@ -262,3 +262,36 @@ button:active {
 .buyuk-harf {
   text-transform: capitalize;
 }
+.vurgulu {
+  border: 2px solid var(--ana);
+}
+
+.buyuk-sayi {
+  display: block;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+
+.katki-satiri {
+  display: block;
+}
+
+.katki-ust {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.cubuk {
+  height: 8px;
+  background: var(--cizgi);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.cubuk-dolu {
+  height: 100%;
+  background: var(--ana);
+  border-radius: 999px;
+}

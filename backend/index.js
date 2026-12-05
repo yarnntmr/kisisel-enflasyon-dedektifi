@@ -193,6 +193,58 @@ app.post("/api/price-records", girisGerekli, async (req, res) => {
     res.status(400).json({ hata: "Fiyat kaydı eklenemedi" });
   }
 });
+// ---------- Kişisel enflasyon (giriş gerekli) ----------
+
+app.get("/api/inflation", girisGerekli, async (req, res) => {
+  const resmi = await pool.query(
+    `SELECT TO_CHAR(period, 'YYYY-MM') AS donem, annual_change::float AS yillik
+     FROM official_cpi
+     WHERE group_code = '00'
+     ORDER BY period DESC
+     LIMIT 1`
+  );
+
+  if (resmi.rows.length === 0) {
+    return res.status(404).json({ hata: "Resmi enflasyon verisi bulunamadı" });
+  }
+
+  const sonuc = await pool.query(
+    `WITH harcamalar AS (
+       SELECT
+         c.name AS kategori,
+         COALESCE(c.official_group_code, '00') AS grup_kodu,
+         SUM(e.amount) AS tutar
+       FROM expenses e
+       JOIN categories c ON e.category_id = c.id
+       WHERE e.user_id = $1
+       GROUP BY c.name, c.official_group_code
+     ),
+     genel AS (
+       SELECT SUM(tutar) AS genel_toplam FROM harcamalar
+     )
+     SELECT
+       h.kategori,
+       (100 * h.tutar / g.genel_toplam)::float AS agirlik,
+       o.annual_change::float AS fiyat_degisimi,
+       (h.tutar / g.genel_toplam * o.annual_change)::float AS katki
+     FROM harcamalar h
+     CROSS JOIN genel g
+     JOIN official_cpi o
+       ON o.group_code = h.grup_kodu
+      AND o.period = (SELECT MAX(period) FROM official_cpi)
+     ORDER BY katki DESC`,
+    [req.kullaniciId]
+  );
+
+  const kisisel = sonuc.rows.reduce((toplam, satir) => toplam + satir.katki, 0);
+
+  res.json({
+    donem: resmi.rows[0].donem,
+    resmi: resmi.rows[0].yillik,
+    kisisel: kisisel,
+    kategoriler: sonuc.rows,
+  });
+});
 
 // ---------- Sunucuyu başlat ----------
 
