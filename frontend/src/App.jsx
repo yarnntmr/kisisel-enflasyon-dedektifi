@@ -1,18 +1,27 @@
 import { useState, useEffect } from "react";
 import GirisEkrani from "./components/GirisEkrani";
+import Yerlesim from "./components/Yerlesim";
 import HarcamaFormu from "./components/HarcamaFormu";
 import OzetKartlari from "./components/OzetKartlari";
 import HarcamaListesi from "./components/HarcamaListesi";
 import UrunlerSayfasi from "./components/UrunlerSayfasi";
 import EnflasyonSayfasi from "./components/EnflasyonSayfasi";
+import Panel from "./components/Panel";
 
 const API_ADRESI = "http://localhost:3001/api";
+
+const BASLIKLAR = {
+  panel: ["Panel", "Harcamalarına göre senin gerçek enflasyonun."],
+  harcamalar: ["Harcamalar", "Harcamalarını kaydet, kategorilere göre gör."],
+  urunler: ["Ürünler", "Sık aldığın ürünleri takip et, gizli küçülmeleri yakala."],
+  enflasyon: ["Enflasyon", "Kişisel enflasyonun ve resmi oranla karşılaştırması."],
+};
 
 function App() {
   const [token, setToken] = useState(() => localStorage.getItem("token"));
   const [harcamalar, setHarcamalar] = useState([]);
   const [hata, setHata] = useState("");
-  const [sekme, setSekme] = useState("harcamalar");
+  const [sayfa, setSayfa] = useState("panel");
 
   function girisYap(yeniToken) {
     localStorage.setItem("token", yeniToken);
@@ -23,6 +32,7 @@ function App() {
     localStorage.removeItem("token");
     setToken(null);
     setHarcamalar([]);
+    setSayfa("panel");
   }
 
   useEffect(() => {
@@ -76,48 +86,43 @@ function App() {
     return <GirisEkrani apiAdresi={API_ADRESI} onGiris={girisYap} />;
   }
 
-  function sekmeSinifi(ad) {
-    return sekme === ad ? "sekme aktif" : "sekme";
-  }
+  const [baslik, altBaslik] = BASLIKLAR[sayfa];
 
   return (
-    <main className="kapsayici">
-      <div className="ust-bar">
-        <h1>Kişisel Enflasyon Dedektifi</h1>
-        <button className="cikis" onClick={cikisYap}>Çıkış yap</button>
-      </div>
-      <p className="alt-baslik">Harcamalarına göre senin gerçek enflasyonun.</p>
+    <Yerlesim aktifSayfa={sayfa} onSayfaDegistir={setSayfa} onCikis={cikisYap}>
+      <header className="sayfa-baslik">
+        <h1>{baslik}</h1>
+        <p>{altBaslik}</p>
+      </header>
 
-      <div className="sekmeler">
-        <button className={sekmeSinifi("harcamalar")} onClick={() => setSekme("harcamalar")}>
-          Harcamalarım
-        </button>
-        <button className={sekmeSinifi("urunler")} onClick={() => setSekme("urunler")}>
-          Ürünlerim
-        </button>
-        <button className={sekmeSinifi("enflasyon")} onClick={() => setSekme("enflasyon")}>
-          Enflasyonum
-        </button>
-      </div>
+        {sayfa === "panel" && (
+        <Panel
+          apiAdresi={API_ADRESI}
+          token={token}
+          onCikis={cikisYap}
+          harcamalar={harcamalar}
+          onSayfaDegistir={setSayfa}
+        />
+      )}
 
-      {sekme === "harcamalar" && (
+      {sayfa === "harcamalar" && (
         <>
           <HarcamaFormu onEkle={harcamaEkle} />
-          {hata && <p className="bos">{hata}</p>}
+          {hata && <p className="mesaj mesaj-hata">{hata}</p>}
           <h2>Harcamalarım</h2>
           <OzetKartlari harcamalar={harcamalar} />
           <HarcamaListesi harcamalar={harcamalar} />
         </>
       )}
 
-      {sekme === "urunler" && (
+      {sayfa === "urunler" && (
         <UrunlerSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />
       )}
 
-      {sekme === "enflasyon" && (
+      {sayfa === "enflasyon" && (
         <EnflasyonSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />
       )}
-    </main>
+    </Yerlesim>
   );
 }
 

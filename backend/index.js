@@ -245,6 +245,131 @@ app.get("/api/inflation", girisGerekli, async (req, res) => {
     kategoriler: sonuc.rows,
   });
 });
+// ---------- Gizli küçülme uyarıları (giriş gerekli) ----------
+
+app.get("/api/shrinkflation", girisGerekli, async (req, res) => {
+  const sonuc = await pool.query(
+    `WITH kayitlar AS (
+       SELECT
+         p.brand, p.name, p.variant, p.unit_type,
+         r.record_date, r.price, r.quantity,
+         LAG(r.price) OVER pencere AS onceki_fiyat,
+         LAG(r.quantity) OVER pencere AS onceki_miktar
+       FROM price_records r
+       JOIN products p ON r.product_id = p.id
+       WHERE p.user_id = $1
+       WINDOW pencere AS (PARTITION BY r.product_id ORDER BY r.record_date, r.id)
+     )
+     SELECT
+       brand AS marka,
+       name AS "urunAdi",
+       variant AS cesit,
+       unit_type AS birim,
+       TO_CHAR(record_date, 'YYYY-MM-DD') AS tarih,
+       onceki_miktar::float AS "oncekiMiktar",
+       quantity::float AS miktar,
+       (((price / quantity) / (onceki_fiyat / onceki_miktar) - 1) * 100)::float AS "birimDegisim",
+       ((price / onceki_fiyat - 1) * 100)::float AS "etiketDegisim"
+     FROM kayitlar
+     WHERE onceki_miktar IS NOT NULL
+       AND quantity < onceki_miktar
+       AND price / quantity > onceki_fiyat / onceki_miktar
+     ORDER BY record_date DESC`,
+    [req.kullaniciId]
+  );
+
+  const uyarilar = sonuc.rows.map((u) => ({
+    ...u,
+    gizliArtis: u.birimDegisim - u.etiketDegisim,
+  }));
+
+  res.json(uyarilar);
+});
+// ---------- Enflasyon analizi: aylık seyir + sepet karşılaştırması ----------
+
+app.get("/api/inflation/analysis", girisGerekli, async (req, res) => {
+  const agirlikSorgusu = `
+    WITH agirlik AS (
+      SELECT COALESCE(c.official_group_code, '00') AS grup_kodu, SUM(e.amount) AS tutar
+      FROM expenses e
+      JOIN categories c ON e.category_id = c.id
+      WHERE e.user_id = $1
+      GROUP BY COALESCE(c.official_group_code, '00')
+    ),
+    toplam AS (
+      SELECT SUM(tutar) AS genel FROM agirlik
+    )`;
+
+  // 1. Her ay için kişisel ve resmi enflasyon
+  const gecmis = await pool.query(
+    `${agirlikSorgusu}
+     SELECT
+       TO_CHAR(o.period, 'YYYY-MM') AS donem,
+       SUM(a.tutar / t.genel * o.annual_change)::float AS kisisel,
+       (SELECT r.annual_change FROM official_cpi r
+         WHERE r.group_code = '00' AND r.period = o.period)::float AS resmi
+     FROM official_cpi o
+     JOIN agirlik a ON o.group_code = a.grup_kodu
+     CROSS JOIN toplam t
+     GROUP BY o.period
+     ORDER BY o.period`,
+    [req.kullaniciId]
+  );
+
+  // 2. Senin sepetin vs TÜİK sepeti (en son ay)
+  const sepet = await pool.query(
+    `${agirlikSorgusu}
+     SELECT
+       o.group_code AS kod,
+       (100 * COALESCE(a.tutar, 0) / t.genel)::float AS senin,
+       o.weight::float AS tuik,
+       o.annual_change::float AS fiyat_degisimi
+     FROM official_cpi o
+     CROSS JOIN toplam t
+     LEFT JOIN agirlik a ON a.grup_kodu = o.group_code
+     WHERE o.period = (SELECT MAX(period) FROM official_cpi)
+       AND o.group_code <> '00'
+     ORDER BY senin DESC, tuik DESC`,
+    [req.kullaniciId]
+  );
+
+  res.json({ gecmis: gecmis.rows, sepet: sepet.rows });
+});
+// Her ürünün ilk ve son kaydı arasındaki birim fiyat değişimi (en çok artan 5 ürün)
+app.get("/api/products/price-changes", girisGerekli, async (req, res) => {
+  try {
+    const sonuc = await pool.query(
+      `WITH sirali AS (
+         SELECT p.id, p.brand, p.name, p.variant, p.unit_type,
+                r.record_date, r.price, r.quantity,
+                ROW_NUMBER() OVER (PARTITION BY p.id ORDER BY r.record_date ASC,  r.id ASC)  AS ilk_sira,
+                ROW_NUMBER() OVER (PARTITION BY p.id ORDER BY r.record_date DESC, r.id DESC) AS son_sira,
+                COUNT(*)     OVER (PARTITION BY p.id) AS kayit_sayisi
+         FROM products p
+         JOIN price_records r ON r.product_id = p.id
+         WHERE p.user_id = $1
+       )
+       SELECT ilk.brand AS marka,
+              ilk.name AS "urunAdi",
+              ilk.variant AS cesit,
+              ilk.unit_type AS birim,
+              ilk.kayit_sayisi::int AS "kayitSayisi",
+              ilk.price::float AS "ilkFiyat",
+              son.price::float AS "sonFiyat",
+              (((son.price / son.quantity) / (ilk.price / ilk.quantity) - 1) * 100)::float AS "birimDegisim"
+       FROM sirali ilk
+       JOIN sirali son ON son.id = ilk.id AND son.son_sira = 1
+       WHERE ilk.ilk_sira = 1 AND ilk.kayit_sayisi > 1
+       ORDER BY "birimDegisim" DESC
+       LIMIT 5`,
+      [req.kullaniciId]
+    );
+    res.json(sonuc.rows);
+  } catch (hata) {
+    console.error(hata);
+    res.status(500).json({ hata: "Fiyat değişimleri alınamadı." });
+  }
+});
 
 // ---------- Sunucuyu başlat ----------
 

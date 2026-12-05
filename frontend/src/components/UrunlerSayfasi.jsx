@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { KATEGORILER } from "../kategoriler";
+import FiyatOzeti from "./FiyatOzeti";
 
 function bugun() {
   return new Date().toLocaleDateString("sv-SE");
@@ -89,6 +90,7 @@ function UrunlerSayfasi({ apiAdresi, token, onCikis }) {
 
   return (
     <>
+    <FiyatOzeti apiAdresi={apiAdresi} token={token} />
       <form onSubmit={kaydet}>
         <div>
           <label htmlFor="marka">Marka</label>
