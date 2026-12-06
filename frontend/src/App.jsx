@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { House, Receipt, ShoppingBasket, TrendingUp, UserRound } from "lucide-react";
 import GirisEkrani from "./components/GirisEkrani";
 import Yerlesim from "./components/Yerlesim";
 import HarcamaFormu from "./components/HarcamaFormu";
@@ -7,18 +8,25 @@ import HarcamaListesi from "./components/HarcamaListesi";
 import UrunlerSayfasi from "./components/UrunlerSayfasi";
 import EnflasyonSayfasi from "./components/EnflasyonSayfasi";
 import Panel from "./components/Panel";
+import ProfilSayfasi from "./components/ProfilSayfasi";
 
 const API_ADRESI = "http://localhost:3001/api";
 
 const BASLIKLAR = {
-  panel: ["Panel", "Harcamalarına göre senin gerçek enflasyonun."],
-  harcamalar: ["Harcamalar", "Harcamalarını kaydet, kategorilere göre gör."],
-  urunler: ["Ürünler", "Sık aldığın ürünleri takip et, gizli küçülmeleri yakala."],
-  enflasyon: ["Enflasyon", "Kişisel enflasyonun ve resmi oranla karşılaştırması."],
+  panel: { baslik: "Panel", alt: "Kişisel enflasyonunun kısa özeti.", ikon: House },
+  harcamalar: { baslik: "Harcamalar", alt: "Harcamalarını ekle, aylara göre takip et.", ikon: Receipt },
+  urunler: { baslik: "Ürünler", alt: "Ürün fiyatlarını kaydet, gizli küçülmeyi yakala.", ikon: ShoppingBasket },
+  enflasyon: {
+    baslik: "Enflasyon",
+    alt: "Kişisel enflasyonunun nedenleri ve resmi sepetle karşılaştırması.",
+    ikon: TrendingUp,
+  },
+  profil: { baslik: "Profil", alt: "Hesap bilgilerin, şifren ve verilerin.", ikon: UserRound },
 };
 
 function App() {
-  const [token, setToken] = useState(() => localStorage.getItem("token"));
+  const [token, setToken] = useState(localStorage.getItem("token"));
+  const [kullanici, setKullanici] = useState(null);
   const [harcamalar, setHarcamalar] = useState([]);
   const [hata, setHata] = useState("");
   const [sayfa, setSayfa] = useState("panel");
@@ -26,76 +34,102 @@ function App() {
   function girisYap(yeniToken) {
     localStorage.setItem("token", yeniToken);
     setToken(yeniToken);
+    setSayfa("panel");
   }
 
   function cikisYap() {
     localStorage.removeItem("token");
     setToken(null);
+    setKullanici(null);
     setHarcamalar([]);
-    setSayfa("panel");
   }
 
+  // Giriş yapılınca: kullanıcı bilgisi + harcamalar
   useEffect(() => {
     if (!token) return;
 
     async function yukle() {
       try {
-        const cevap = await fetch(`${API_ADRESI}/expenses`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (cevap.status === 401) {
-          localStorage.removeItem("token");
-          setToken(null);
+        const baslik = { headers: { Authorization: `Bearer ${token}` } };
+        const [c1, c2] = await Promise.all([
+          fetch(`${API_ADRESI}/me`, baslik),
+          fetch(`${API_ADRESI}/expenses`, baslik),
+        ]);
+
+        if (c1.status === 401 || c1.status === 404 || c2.status === 401) {
+          cikisYap();
           return;
         }
-        setHarcamalar(await cevap.json());
+
+        setKullanici(await c1.json());
+        setHarcamalar(await c2.json());
+        setHata("");
       } catch {
-        setHata("Sunucuya ulaşılamadı. Backend çalışıyor mu?");
+        setHata("Sunucuya ulaşılamadı.");
       }
     }
     yukle();
   }, [token]);
 
-  async function harcamaEkle(yeni) {
-    setHata("");
+  // Ekle, güncelle, sil: üçü de aynı kalıpla çalışıyor
+  async function harcamaIstegi(method, yol, govde) {
     try {
-      const cevap = await fetch(`${API_ADRESI}/expenses`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(yeni),
+      const cevap = await fetch(`${API_ADRESI}${yol}`, {
+        method,
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: govde ? JSON.stringify(govde) : undefined,
       });
+
       if (cevap.status === 401) {
         cikisYap();
-        return;
+        return false;
       }
       if (!cevap.ok) {
-        setHata("Harcama kaydedilemedi.");
-        return;
+        const veri = await cevap.json();
+        setHata(veri.hata || "İşlem yapılamadı.");
+        return false;
       }
-      const kayit = await cevap.json();
-      setHarcamalar([kayit, ...harcamalar]);
+
+      // Listeyi sunucudan tekrar çek: tek doğru kaynak veritabanı
+      const liste = await fetch(`${API_ADRESI}/expenses`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      setHarcamalar(await liste.json());
+      setHata("");
+      return true;
     } catch {
-      setHata("Sunucuya ulaşılamadı. Backend çalışıyor mu?");
+      setHata("Sunucuya ulaşılamadı.");
+      return false;
     }
   }
 
+  const harcamaEkle = (yeni) => harcamaIstegi("POST", "/expenses", yeni);
+  const harcamaGuncelle = (id, veri) => harcamaIstegi("PUT", `/expenses/${id}`, veri);
+  const harcamaSil = (id) => harcamaIstegi("DELETE", `/expenses/${id}`);
+
   if (!token) {
-    return <GirisEkrani apiAdresi={API_ADRESI} onGiris={girisYap} />;
+    return <GirisEkrani onGiris={girisYap} />;
   }
 
-  const [baslik, altBaslik] = BASLIKLAR[sayfa];
+  const SayfaIkonu = BASLIKLAR[sayfa].ikon;
+  const baslik =
+    sayfa === "panel" && kullanici?.ad ? `Merhaba ${kullanici.ad} 👋` : BASLIKLAR[sayfa].baslik;
 
   return (
     <Yerlesim aktifSayfa={sayfa} onSayfaDegistir={setSayfa} onCikis={cikisYap}>
       <header className="sayfa-baslik">
-        <h1>{baslik}</h1>
-        <p>{altBaslik}</p>
+        <span className={`ikon-kutu buyuk ikon-${sayfa}`}>
+          <SayfaIkonu size={24} />
+        </span>
+        <div>
+          <h1>{baslik}</h1>
+          <p>{BASLIKLAR[sayfa].alt}</p>
+        </div>
       </header>
 
-        {sayfa === "panel" && (
+      {hata && <p className="mesaj mesaj-hata">{hata}</p>}
+
+      {sayfa === "panel" && (
         <Panel
           apiAdresi={API_ADRESI}
           token={token}
@@ -107,21 +141,28 @@ function App() {
 
       {sayfa === "harcamalar" && (
         <>
-          <HarcamaFormu onEkle={harcamaEkle} />
-          {hata && <p className="mesaj mesaj-hata">{hata}</p>}
-          <h2>Harcamalarım</h2>
           <OzetKartlari harcamalar={harcamalar} />
-          <HarcamaListesi harcamalar={harcamalar} />
+          <HarcamaFormu onEkle={harcamaEkle} />
+          <HarcamaListesi harcamalar={harcamalar} onGuncelle={harcamaGuncelle} onSil={harcamaSil} />
         </>
       )}
 
-      {sayfa === "urunler" && (
-        <UrunlerSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />
-      )}
+      {sayfa === "urunler" && <UrunlerSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />}
 
-      {sayfa === "enflasyon" && (
-        <EnflasyonSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />
-      )}
+      {sayfa === "enflasyon" && <EnflasyonSayfasi apiAdresi={API_ADRESI} token={token} onCikis={cikisYap} />}
+
+      {sayfa === "profil" &&
+        (kullanici ? (
+          <ProfilSayfasi
+            apiAdresi={API_ADRESI}
+            token={token}
+            kullanici={kullanici}
+            onGuncelle={setKullanici}
+            onHesapSilindi={cikisYap}
+          />
+        ) : (
+          <p className="bos">Yükleniyor…</p>
+        ))}
     </Yerlesim>
   );
 }

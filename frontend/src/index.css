@@ -1003,3 +1003,726 @@ form button[type="submit"]:hover {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+/* ========== 18. Giriş / Kayıt ekranı ========== */
+
+.giris-sayfa {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+  background: var(--arka);
+}
+
+/* Sol: tanıtım */
+.giris-tanitim {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: 48px 56px;
+  background: var(--pastel-degrade);
+}
+
+.giris-tanitim h1 {
+  margin: 24px 0 0;
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--ana-koyu);
+}
+
+.giris-tanitim > p {
+  margin: 0;
+  max-width: 420px;
+  color: var(--soluk);
+  font-size: 16px;
+}
+
+.tanitim-listesi {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tanitim-listesi li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  font-weight: 600;
+}
+
+.tanitim-listesi .ikon-daire {
+  width: 34px;
+  height: 34px;
+}
+
+/* Sağ: form */
+.giris-form-alan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+.giris-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.giris-form h2 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.giris-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.giris-form input,
+.giris-form select {
+  width: 100%;
+}
+
+.alan-cifti {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.istege-bagli {
+  font-weight: 400;
+  color: var(--soluk);
+}
+
+/* KVKK */
+.kvkk {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--es-acik);
+}
+
+.giris-form .onay-kutusu {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 400;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.onay-kutusu input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--ana);
+}
+
+.kvkk details {
+  margin-top: 10px;
+}
+
+.kvkk summary {
+  color: var(--es);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kvkk-metin {
+  max-height: 180px;
+  overflow-y: auto;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--soluk);
+}
+
+.kvkk-metin p {
+  margin: 0 0 8px;
+}
+
+.ana-buton {
+  width: 100%;
+  padding: 12px;
+  font-size: 16px;
+}
+
+.ana-buton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.mod-degistir {
+  margin: 0;
+  text-align: center;
+  color: var(--soluk);
+}
+
+/* Telefonda */
+@media (max-width: 768px) {
+  .giris-sayfa {
+    grid-template-columns: 1fr;
+  }
+
+  .giris-tanitim {
+    padding: 28px 24px;
+  }
+
+  .giris-tanitim h1 {
+    font-size: 24px;
+  }
+
+  .tanitim-listesi {
+    display: none;
+  }
+
+  .alan-cifti {
+    grid-template-columns: 1fr;
+  }
+}
+/* ========== 19. Profil ========== */
+
+/* Menüdeki profil ikonu: yumuşak kehribar */
+.ikon-kutu.ikon-profil {
+  background: #FBEFD9;
+  color: #B7791F;
+}
+
+.profil-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.profil-form label,
+.silme-onay label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profil-form input,
+.profil-form select,
+.silme-onay input {
+  width: 100%;
+}
+
+.profil-form input:disabled {
+  background: var(--arka);
+  color: var(--soluk);
+  cursor: not-allowed;
+}
+
+.profil-form button[type="submit"] {
+  align-self: flex-start;
+}
+
+.bilgi-satiri {
+  margin: 16px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--cizgi);
+  font-size: 13px;
+  color: var(--soluk);
+}
+
+/* Hesabı sil */
+.tehlike-kart {
+  margin-top: 16px;
+  border: 1px solid #F3D4D4;
+}
+
+.ikon-daire.tehlike {
+  background: #FBE9E9;
+  color: var(--hata);
+}
+
+.tehlike-cerceve {
+  color: var(--hata);
+  border-color: #F3D4D4;
+}
+
+.silme-onay {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 380px;
+  margin-top: 8px;
+}
+
+.buton-satiri {
+  display: flex;
+  gap: 10px;
+}
+
+.tehlike-buton {
+  background: var(--hata);
+  color: white;
+  border: none;
+}
+
+.tehlike-buton:hover:not(:disabled) {
+  background: #991B1B;
+}
+
+.tehlike-buton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* ========== 20. Harcama düzenleme / silme ========== */
+
+.harcama-satir {
+  grid-template-columns: 1fr auto auto auto;
+}
+
+/* İkon butonları: satırın üstüne gelince görünür */
+.satir-butonlari {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.harcama-satir:hover .satir-butonlari,
+.harcama-satir:focus-within .satir-butonlari,
+.satir-butonlari.gorunur {
+  opacity: 1;
+}
+
+/* Dokunmatik ekranlarda "üstüne gelmek" yok: hep görünsün */
+@media (hover: none) {
+  .satir-butonlari {
+    opacity: 1;
+  }
+}
+
+.ikon-buton {
+  display: inline-flex;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--soluk);
+  cursor: pointer;
+}
+
+.ikon-buton:hover {
+  background: var(--kart);
+  color: var(--ana);
+}
+
+.ikon-buton.sil:hover {
+  color: var(--hata);
+}
+
+.ikon-buton.onayla {
+  color: var(--ana);
+}
+
+/* Düzenleme satırı */
+.duzenle-satir {
+  grid-template-columns: 1.2fr 1.2fr 1fr auto;
+  background: var(--ana-acik);
+}
+
+.duzenle-satir input,
+.duzenle-satir select {
+  width: 100%;
+  padding: 6px 8px;
+}
+
+/* Silme onayı satırı */
+.silme-satir {
+  grid-template-columns: 1fr auto;
+  background: #FBE9E9;
+}
+
+.silme-satir:hover {
+  background: #FBE9E9;
+}
+
+button.kucuk {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+/* Telefonda düzenleme satırı alt alta */
+@media (max-width: 768px) {
+  .duzenle-satir {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .silme-satir {
+    grid-template-columns: 1fr;
+  }
+}
+/* ========== 21. Ürünlerim ========== */
+
+.urunlerim {
+  margin-top: 16px;
+}
+
+.urun-listesi {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.urun-oge {
+  border-bottom: 1px solid var(--cizgi);
+}
+
+.urun-oge:last-child {
+  border-bottom: none;
+}
+
+/* Satırın tamamı tıklanabilir bir buton */
+.urun-satir {
+  display: grid;
+  grid-template-columns: 1fr auto auto 20px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 10px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--yazi);
+  font: inherit;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+}
+
+.urun-satir:hover,
+.urun-oge.acik .urun-satir {
+  background: var(--ana-acik);
+  color: var(--yazi);
+}
+
+.urun-satir svg {
+  color: var(--soluk);
+}
+
+.urun-ad {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.urun-fiyat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Açılan fiyat geçmişi */
+.gecmis-alan {
+  padding: 14px 10px 22px;
+}
+
+.gecmis-ozet {
+  margin: 0 0 10px;
+  color: var(--soluk);
+}
+
+.tablo-kaydir {
+  overflow-x: auto;
+}
+
+.gecmis-tablo {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gecmis-tablo th {
+  padding: 8px;
+  border-bottom: 1px solid var(--cizgi);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--soluk);
+}
+
+.gecmis-tablo td {
+  padding: 8px;
+  border-bottom: 1px solid var(--cizgi);
+}
+
+.gecmis-tablo tr:last-child td {
+  border-bottom: none;
+}
+
+.kucuk-rozet {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FBEFD9;
+  color: #B45309;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Telefonda */
+@media (max-width: 768px) {
+  .urun-satir {
+    grid-template-columns: 1fr auto 20px;
+  }
+
+  .urun-satir .etiket {
+    display: none;
+  }
+
+  .gecmis-tablo {
+    font-size: 12px;
+  }
+}
+/* ========== 22. Hareketli logo ========== */
+
+.dlogo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+}
+
+.dlogo-sahne {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dlogo-tiklanir {
+  cursor: pointer;
+}
+
+.dlogo-amblem {
+  overflow: visible;
+}
+
+.dlogo-sahne .dlogo-amblem {
+  width: min(300px, 70vw);
+  height: auto;
+}
+
+/* ----- Parçaların görünümü ----- */
+.arka-daire  { fill: #E6F4F2; }
+.arka-nefes  { stroke: #CECBF6; stroke-width: 2.5; }
+.arka-yorunge { stroke: #0F766E; stroke-opacity: 0.08; stroke-dasharray: 2 5; }
+.gorunmez    { fill: none; stroke: none; }
+
+.yorunge-1 .yorunge-nokta { fill: #0D9488; }
+.yorunge-2 .yorunge-nokta { fill: #8B85E0; }
+.yorunge-3 .yorunge-nokta { fill: #E0B25A; }
+
+.dlogo-sap    { stroke: #115E59; stroke-width: 9; stroke-linecap: round; }
+.dlogo-sap-ic { stroke: #8B85E0; stroke-width: 2.5; stroke-linecap: round; }
+
+.dlogo-mercek { fill: #FFFFFF; }
+.dlogo-menu .dlogo-mercek { fill: #E6F4F2; }
+
+.halka-zemin { stroke: #0F766E; stroke-opacity: 0.15; stroke-width: 5; }
+.halka-dilim { stroke-width: 5; stroke-linecap: round; }
+.dilim-1 { stroke: #0D9488; }
+.dilim-2 { stroke: #8B85E0; }
+.dilim-3 { stroke: #115E59; }
+
+.kuculme-zemin { fill: rgba(15, 118, 110, 0.14); }
+.kuculme-dolu  { fill: #8B85E0; transform-box: fill-box; transform-origin: left; }
+
+.dlogo-trend {
+  stroke: #0D9488;
+  stroke-width: 3.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 60;
+}
+
+.dlogo-menu .dlogo-trend { stroke-width: 4.5; }
+
+.dlogo-tepe {
+  fill: #0D9488;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.3s;
+}
+
+.dlogo-tarayici { fill: #0D9488; opacity: 0; }
+
+.dlogo-dalga {
+  stroke: #0D9488;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+}
+
+.ucan-yuzde   { font-weight: 700; opacity: 0; }
+.y-1 { fill: #0D9488; font-size: 9px; }
+.y-2 { fill: #8B85E0; font-size: 7px; }
+.y-3 { fill: #E0B25A; font-size: 6px; }
+
+/* Dönen parçalar kendi merkezlerinin etrafında dönsün */
+.dlogo-halka,
+.yorunge,
+.arka-nefes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ----- Menü: sakin, üzerine gelince canlanır ----- */
+.dlogo-menu .dlogo-amblem { transition: transform 0.3s ease; }
+.dlogo-menu .dlogo-halka  { transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+.dlogo-menu:hover .dlogo-amblem    { transform: scale(1.06); }
+.dlogo-menu:hover .dlogo-halka     { transform: rotate(22deg); }
+.dlogo-menu:hover .dlogo-tepe      { transform: scale(1.25); }
+.dlogo-menu:hover .dlogo-trend     { animation: menuCiz 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dlogo-menu:hover .dlogo-tarayici  { animation: menuTara 1.8s ease-in-out infinite; }
+
+/* ----- Sahne: sürekli canlı, hepsi 4 saniyelik ortak ritimde ----- */
+.dlogo-sahne .dlogo-govde    { animation: suzul 3.2s ease-in-out infinite; }
+.dlogo-sahne .arka-nefes     { animation: nefes 3.2s ease-in-out infinite; }
+.dlogo-sahne .dlogo-halka    { animation: don 9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+.yorunge-1 { animation: don 7s linear infinite; }
+.yorunge-2 { animation: don 11s linear infinite reverse; }
+.yorunge-3 { animation: don 15s linear infinite; }
+
+.dlogo-sahne .dlogo-trend    { animation: sahneCiz 4s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+.dlogo-sahne .dlogo-tarayici { animation: sahneTara 4s ease-in-out infinite; }
+.dlogo-sahne .kuculme-dolu   { animation: kucul 4s ease-in-out infinite; }
+.dlogo-sahne .dlogo-dalga    { animation: dalga 4s ease-out infinite; }
+
+.ucan-yuzde { animation: yuksel 3s ease-out infinite; }
+.y-2 { animation-delay: 1s; }
+.y-3 { animation-delay: 2s; }
+
+/* ----- Yazı ----- */
+.dlogo-yazi {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.dlogo-ust,
+.dlogo-alt {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.dlogo-ust { color: var(--yazi); }
+.dlogo-alt { color: var(--ana); }
+
+.dlogo-sahne .dlogo-yazi {
+  align-items: center;
+  text-align: center;
+}
+
+.dlogo-sahne .dlogo-ust,
+.dlogo-sahne .dlogo-alt {
+  font-size: 42px;
+}
+
+/* "Dedektifi"nin altında kendini çizen lavanta çizgi */
+.dlogo-sahne .dlogo-alt {
+  position: relative;
+  padding-bottom: 8px;
+}
+
+.dlogo-sahne .dlogo-alt::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: #CECBF6;
+  transform-origin: left;
+  animation: altCizgi 4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.dlogo-acik .dlogo-ust { color: #FFFFFF; }
+.dlogo-acik .dlogo-alt { color: #CCFBF1; }
+
+/* ----- Animasyonlar ----- */
+@keyframes don    { to { transform: rotate(360deg); } }
+@keyframes suzul  { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes nefes  { 0%, 100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.07); opacity: 0.2; } }
+
+@keyframes sahneCiz {
+  0%, 6%    { stroke-dashoffset: 60; opacity: 0.2; }
+  28%, 100% { stroke-dashoffset: 0;  opacity: 1; }
+}
+
+@keyframes menuCiz {
+  from { stroke-dashoffset: 60; opacity: 0.2; }
+  to   { stroke-dashoffset: 0;  opacity: 1; }
+}
+
+@keyframes sahneTara {
+  0%, 35%   { transform: translateX(-30px); opacity: 0; }
+  50%, 70%  { opacity: 0.22; }
+  88%, 100% { transform: translateX(30px); opacity: 0; }
+}
+
+@keyframes menuTara {
+  0%   { transform: translateX(-28px); opacity: 0; }
+  30%, 70% { opacity: 0.18; }
+  100% { transform: translateX(28px); opacity: 0; }
+}
+
+@keyframes kucul {
+  0%, 40%, 100% { transform: scaleX(1); }
+  55%, 85%      { transform: scaleX(0.55); }
+}
+
+@keyframes dalga {
+  0%, 26%   { transform: scale(1);   opacity: 0; }
+  30%       { opacity: 0.9; }
+  55%, 100% { transform: scale(4.3); opacity: 0; }
+}
+
+@keyframes yuksel {
+  0%   { transform: translate(0, 0);      opacity: 0; }
+  15%  { opacity: 1; }
+  80%  { opacity: 0.8; }
+  100% { transform: translate(8px, -38px); opacity: 0; }
+}
+
+@keyframes altCizgi {
+  0%, 30%   { transform: scaleX(0); }
+  55%, 100% { transform: scaleX(1); }
+}
+
+/* ----- Telefonda ----- */
+@media (max-width: 768px) {
+  .dlogo-sahne .dlogo-amblem { width: 170px; }
+  .dlogo-sahne .dlogo-ust,
+  .dlogo-sahne .dlogo-alt { font-size: 30px; }
+}
+
+/* ----- "Hareketi azalt" ayarı açık olanlar için ----- */
+@media (prefers-reduced-motion: reduce) {
+  .dlogo *,
+  .dlogo *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

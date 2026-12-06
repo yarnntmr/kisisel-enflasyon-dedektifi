@@ -1,4 +1,4 @@
-import { House, Receipt, ShoppingBasket, TrendingUp, LogOut } from "lucide-react";
+import { House, Receipt, ShoppingBasket, TrendingUp, LogOut, UserRound } from "lucide-react";
 import Logo from "./Logo";
 
 const MENU = [
@@ -6,6 +6,7 @@ const MENU = [
   { ad: "harcamalar", etiket: "Harcamalar", ikon: Receipt },
   { ad: "urunler", etiket: "Ürünler", ikon: ShoppingBasket },
   { ad: "enflasyon", etiket: "Enflasyon", ikon: TrendingUp },
+  { ad: "profil", etiket: "Profil", ikon: UserRound },
 ];
 
 function Yerlesim({ aktifSayfa, onSayfaDegistir, onCikis, children }) {

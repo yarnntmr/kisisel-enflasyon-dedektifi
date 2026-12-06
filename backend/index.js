@@ -35,22 +35,45 @@ app.get("/api/health", (req, res) => {
 
 // ---------- Kayıt ve giriş ----------
 
+// Kayıt ol
 app.post("/api/auth/register", async (req, res) => {
-  const { email, password, city } = req.body;
+  const { ad, email, password, sifreTekrar, city, kvkkOnay } = req.body;
+  const temizAd = (ad || "").trim();
+  const temizEmail = (email || "").trim();
 
-  if (!email || !password || password.length < 8) {
-    return res.status(400).json({ hata: "E-posta ve en az 8 karakterlik bir şifre gerekli" });
+  // 1. Doğrulama: frontend kontrol etse bile sunucu da kontrol eder
+  if (temizAd.length < 2) {
+    return res.status(400).json({ hata: "Lütfen adını yaz." });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(temizEmail)) {
+    return res.status(400).json({ hata: "Geçerli bir e-posta adresi yaz." });
+  }
+  if (!password || password.length < 8) {
+    return res.status(400).json({ hata: "Şifre en az 8 karakter olmalı." });
+  }
+  if (password !== sifreTekrar) {
+    return res.status(400).json({ hata: "Şifreler aynı değil." });
+  }
+  if (kvkkOnay !== true) {
+    return res.status(400).json({ hata: "Devam etmek için aydınlatma metnini onaylaman gerekiyor." });
   }
 
+  // 2. Kaydet
   try {
-    const hash = await bcrypt.hash(password, 10);
+    const sifreHash = await bcrypt.hash(password, 10);
     const sonuc = await pool.query(
-      "INSERT INTO users (email, password_hash, city) VALUES ($1, $2, $3) RETURNING id",
-      [email.toLowerCase().trim(), hash, city || null]
+      `INSERT INTO users (name, email, password_hash, city, kvkk_consent_at)
+       VALUES ($1, $2, $3, $4, NOW())
+       RETURNING id`,
+      [temizAd, temizEmail, sifreHash, city || null]
     );
     res.status(201).json({ token: tokenUret(sonuc.rows[0].id) });
   } catch (hata) {
-    res.status(409).json({ hata: "Bu e-posta adresi zaten kayıtlı" });
+    if (hata.code === "23505") {
+      return res.status(409).json({ hata: "Bu e-posta ile zaten bir hesap var." });
+    }
+    console.error(hata);
+    res.status(500).json({ hata: "Kayıt yapılamadı." });
   }
 });
 
@@ -368,6 +391,200 @@ app.get("/api/products/price-changes", girisGerekli, async (req, res) => {
   } catch (hata) {
     console.error(hata);
     res.status(500).json({ hata: "Fiyat değişimleri alınamadı." });
+  }
+});
+// ---------- Profil ----------
+
+// Kendi bilgilerimi getir
+app.get("/api/me", girisGerekli, async (req, res) => {
+  try {
+    const sonuc = await pool.query(
+      `SELECT name AS ad, email, city AS sehir,
+              created_at AS "kayitTarihi", kvkk_consent_at AS "kvkkTarihi"
+       FROM users WHERE id = $1`,
+      [req.kullaniciId]
+    );
+    if (sonuc.rows.length === 0) {
+      return res.status(404).json({ hata: "Kullanıcı bulunamadı." });
+    }
+    res.json(sonuc.rows[0]);
+  } catch (hata) {
+    console.error(hata);
+    res.status(500).json({ hata: "Bilgiler alınamadı." });
+  }
+});
+
+// Ad ve şehri güncelle
+app.put("/api/me", girisGerekli, async (req, res) => {
+  const temizAd = (req.body.ad || "").trim();
+  if (temizAd.length < 2) {
+    return res.status(400).json({ hata: "Lütfen adını yaz." });
+  }
+  try {
+    const sonuc = await pool.query(
+      `UPDATE users SET name = $1, city = $2 WHERE id = $3
+       RETURNING name AS ad, email, city AS sehir,
+                 created_at AS "kayitTarihi", kvkk_consent_at AS "kvkkTarihi"`,
+      [temizAd, req.body.sehir || null, req.kullaniciId]
+    );
+    res.json(sonuc.rows[0]);
+  } catch (hata) {
+    console.error(hata);
+    res.status(500).json({ hata: "Bilgiler güncellenemedi." });
+  }
+});
+
+// Şifre değiştir
+app.put("/api/me/password", girisGerekli, async (req, res) => {
+  const { mevcutSifre, yeniSifre, yeniSifreTekrar } = req.body;
+  if (!yeniSifre || yeniSifre.length < 8) {
+    return res.status(400).json({ hata: "Yeni şifre en az 8 karakter olmalı." });
+  }
+  if (yeniSifre !== yeniSifreTekrar) {
+    return res.status(400).json({ hata: "Yeni şifreler aynı değil." });
+  }
+  try {
+    const sonuc = await pool.query("SELECT password_hash FROM users WHERE id = $1", [req.kullaniciId]);
+    const dogruMu = await bcrypt.compare(mevcutSifre || "", sonuc.rows[0].password_hash);
+    if (!dogruMu) {
+      return res.status(400).json({ hata: "Mevcut şifren hatalı." });
+    }
+    const yeniHash = await bcrypt.hash(yeniSifre, 10);
+    await pool.query("UPDATE users SET password_hash = $1 WHERE id = $2", [yeniHash, req.kullaniciId]);
+    res.json({ mesaj: "Şifren güncellendi." });
+  } catch (hata) {
+    console.error(hata);
+    res.status(500).json({ hata: "Şifre değiştirilemedi." });
+  }
+});
+
+// Hesabı ve tüm verileri sil
+app.delete("/api/me", girisGerekli, async (req, res) => {
+  const istemci = await pool.connect();
+  try {
+    const sonuc = await istemci.query("SELECT password_hash FROM users WHERE id = $1", [req.kullaniciId]);
+    const dogruMu = await bcrypt.compare(req.body.sifre || "", sonuc.rows[0].password_hash);
+    if (!dogruMu) {
+      return res.status(400).json({ hata: "Şifre hatalı." });
+    }
+
+    await istemci.query("BEGIN");
+    await istemci.query(
+      "DELETE FROM price_records WHERE product_id IN (SELECT id FROM products WHERE user_id = $1)",
+      [req.kullaniciId]
+    );
+    await istemci.query("DELETE FROM products WHERE user_id = $1", [req.kullaniciId]);
+    await istemci.query("DELETE FROM expenses WHERE user_id = $1", [req.kullaniciId]);
+    await istemci.query("DELETE FROM users WHERE id = $1", [req.kullaniciId]);
+    await istemci.query("COMMIT");
+
+    res.status(204).end();
+  } catch (hata) {
+    await istemci.query("ROLLBACK");
+    console.error(hata);
+    res.status(500).json({ hata: "Hesap silinemedi." });
+  } finally {
+    istemci.release();
+  }
+});
+// ---------- Harcama düzenleme / silme ----------
+
+// Harcamayı güncelle
+app.put("/api/expenses/:id", girisGerekli, async (req, res) => {
+  const { tarih, kategori, tutar } = req.body;
+  if (!tarih || !kategori || !(Number(tutar) > 0)) {
+    return res.status(400).json({ hata: "Tarih, kategori ve sıfırdan büyük bir tutar gerekli." });
+  }
+  try {
+    const sonuc = await pool.query(
+      `UPDATE expenses
+       SET expense_date = $1,
+           amount = $2,
+           category_id = (SELECT id FROM categories WHERE slug = $3)
+       WHERE id = $4 AND user_id = $5
+       RETURNING id`,
+      [tarih, tutar, kategori, req.params.id, req.kullaniciId]
+    );
+    if (sonuc.rowCount === 0) {
+      return res.status(404).json({ hata: "Harcama bulunamadı." });
+    }
+    res.json({ id: sonuc.rows[0].id });
+  } catch (hata) {
+    if (hata.code === "23502") {
+      return res.status(400).json({ hata: "Geçersiz kategori." });
+    }
+    console.error(hata);
+    res.status(500).json({ hata: "Harcama güncellenemedi." });
+  }
+});
+
+// Harcamayı sil
+app.delete("/api/expenses/:id", girisGerekli, async (req, res) => {
+  try {
+    const sonuc = await pool.query(
+      "DELETE FROM expenses WHERE id = $1 AND user_id = $2",
+      [req.params.id, req.kullaniciId]
+    );
+    if (sonuc.rowCount === 0) {
+      return res.status(404).json({ hata: "Harcama bulunamadı." });
+    }
+    res.status(204).end();
+  } catch (hata) {
+    console.error(hata);
+    res.status(500).json({ hata: "Harcama silinemedi." });
+  }
+});
+// ---------- Ürünlerim ----------
+
+// Ürün listesi: en sık kaydedilen en üstte
+app.get("/api/products", girisGerekli, async (req, res) => {
+  try {
+    const sonuc = await pool.query(
+      `SELECT p.id,
+              p.brand AS marka,
+              p.name AS "urunAdi",
+              p.variant AS cesit,
+              p.unit_type AS birim,
+              COUNT(r.id)::int AS "kayitSayisi",
+              TO_CHAR(MAX(r.record_date), 'YYYY-MM-DD') AS "sonTarih",
+              (ARRAY_AGG(r.price    ORDER BY r.record_date DESC, r.id DESC))[1]::float AS "sonFiyat",
+              (ARRAY_AGG(r.quantity ORDER BY r.record_date DESC, r.id DESC))[1]::float AS "sonMiktar"
+       FROM products p
+       JOIN price_records r ON r.product_id = p.id
+       WHERE p.user_id = $1
+       GROUP BY p.id
+       ORDER BY "kayitSayisi" DESC, "sonTarih" DESC`,
+      [req.kullaniciId]
+    );
+    res.json(sonuc.rows);
+  } catch (hata) {
+    console.error(hata);
+    res.status(500).json({ hata: "Ürünler alınamadı." });
+  }
+});
+
+// Bir ürünün fiyat geçmişi
+app.get("/api/products/:id/history", girisGerekli, async (req, res) => {
+  try {
+    const sonuc = await pool.query(
+      `SELECT r.id,
+              TO_CHAR(r.record_date, 'YYYY-MM-DD') AS tarih,
+              r.price::float AS fiyat,
+              r.quantity::float AS miktar,
+              (CASE WHEN p.unit_type = 'adet'
+                    THEN r.price / r.quantity
+                    ELSE r.price / r.quantity * 100
+               END)::float AS "birimFiyat"
+       FROM price_records r
+       JOIN products p ON p.id = r.product_id
+       WHERE r.product_id = $1 AND p.user_id = $2
+       ORDER BY r.record_date, r.id`,
+      [req.params.id, req.kullaniciId]
+    );
+    res.json(sonuc.rows);
+  } catch (hata) {
+    console.error(hata);
+    res.status(500).json({ hata: "Fiyat geçmişi alınamadı." });
   }
 });
 

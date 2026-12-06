@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { KATEGORILER } from "../kategoriler";
 import FiyatOzeti from "./FiyatOzeti";
+import UrunListesi from "./UrunListesi";
 
 function bugun() {
   return new Date().toLocaleDateString("sv-SE");
@@ -18,28 +19,9 @@ const BOS_FORM = {
 };
 
 function UrunlerSayfasi({ apiAdresi, token, onCikis }) {
-  const [kayitlar, setKayitlar] = useState([]);
   const [form, setForm] = useState(BOS_FORM);
   const [mesaj, setMesaj] = useState(null);
-
-  async function kayitlariYukle() {
-    try {
-      const cevap = await fetch(`${apiAdresi}/price-records`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (cevap.status === 401) {
-        onCikis();
-        return;
-      }
-      setKayitlar(await cevap.json());
-    } catch {
-      setMesaj({ tur: "hata", metin: "Sunucuya ulaşılamadı." });
-    }
-  }
-
-  useEffect(() => {
-    kayitlariYukle();
-  }, []);
+  const [yenilemeSayaci, setYenilemeSayaci] = useState(0); // her kayıtta 1 artar
 
   function alanDegistir(olay) {
     setForm({ ...form, [olay.target.name]: olay.target.value });
@@ -82,7 +64,7 @@ function UrunlerSayfasi({ apiAdresi, token, onCikis }) {
       }
 
       setForm(BOS_FORM);
-      kayitlariYukle();
+      setYenilemeSayaci((eski) => eski + 1); // özet kartları ve ürün listesi yenilensin
     } catch {
       setMesaj({ tur: "hata", metin: "Sunucuya ulaşılamadı." });
     }
@@ -90,7 +72,8 @@ function UrunlerSayfasi({ apiAdresi, token, onCikis }) {
 
   return (
     <>
-    <FiyatOzeti apiAdresi={apiAdresi} token={token} />
+      <FiyatOzeti key={`ozet-${yenilemeSayaci}`} apiAdresi={apiAdresi} token={token} />
+
       <form onSubmit={kaydet}>
         <div>
           <label htmlFor="marka">Marka</label>
@@ -137,22 +120,7 @@ function UrunlerSayfasi({ apiAdresi, token, onCikis }) {
 
       {mesaj && <p className={`mesaj mesaj-${mesaj.tur}`}>{mesaj.metin}</p>}
 
-      <h2>Fiyat kayıtları</h2>
-      {kayitlar.length === 0 ? (
-        <p className="bos">Henüz fiyat kaydı yok.</p>
-      ) : (
-        <ul className="liste">
-          {kayitlar.map((k) => (
-            <li key={k.id}>
-              <div>
-                <span className="etiket buyuk-harf">{k.marka} {k.urunAdi}</span>
-                <span className="tarih buyuk-harf">{k.cesit} · {k.tarih} · {k.miktar} {k.birim}</span>
-              </div>
-              <strong>{k.fiyat.toLocaleString("tr-TR")} TL</strong>
-            </li>
-          ))}
-        </ul>
-      )}
+      <UrunListesi key={`liste-${yenilemeSayaci}`} apiAdresi={apiAdresi} token={token} onCikis={onCikis} />
     </>
   );
 }

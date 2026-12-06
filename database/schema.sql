@@ -9,9 +9,11 @@ CREATE TABLE categories (
 
 CREATE TABLE users (
   id SERIAL PRIMARY KEY,
+  name TEXT,
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   city TEXT,
+  kvkk_consent_at TIMESTAMP,
   created_at TIMESTAMP DEFAULT NOW()
 );
 
